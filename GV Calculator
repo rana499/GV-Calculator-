@@ -1,34 +1,52 @@
-import streamlit as st
-
-# App Title
-st.title("Gas Volume Calculator App")
-st.write("Calculate the volume of a gas by entering the temperature and pressure.")
-
-# Input Section
-st.header("Enter Inputs:")
-p_unit = st.selectbox("Pressure Unit:", ["atm", "kPa"])
-p = st.number_input(f"Pressure ({p_unit}):", min_value=0.01, value=1.0)
-
-t_unit = st.selectbox("Temperature Unit:", ["Celsius (°C)", "Kelvin (K)"])
-t = st.number_input(f"Temperature ({t_unit}):", value=25.0)
-
-n = st.number_input("Number of Moles (n):", min_value=0.01, value=1.0)
-
-# Calculation
-if st.button("Calculate Volume"):
-    # Convert temperature to Kelvin if it's in Celsius
-    T_kelvin = t + 273.15 if t_unit == "Celsius (°C)" else t
+def get_co2_volume(fahrenheit, pressure_kg_cm2):
+    """
+    Calculates the Volumes of CO2 gas dissolved in water/beer based on the 
+    Zahm & Nagel chart.
     
-    # Determine the value of R based on the pressure unit
-    if p_unit == "atm":
-        R = 0.0821  # L·atm/(mol·K)
-        P_atm = p
-    else:
-        R = 8.314   # kPa·L/(mol·K)
-        P_atm = p
-
-    # Ideal Gas Law Formula: V = (n * R * T) / P
-    v = (n * R * T_kelvin) / P_atm
+    Parameters:
+    fahrenheit (float): Temperature in Fahrenheit (°F)
+    pressure_kg_cm2 (float): Pressure in kg/cm²
     
-    # Display the Result
-    st.success(f"Estimated Gas Volume (V) = {v:.2f} Liters (L)")
+    Returns:
+    float: Dissolved CO2 Volume
+    """
+    # 1. Convert kg/cm² to PSI based on the chart's bottom scale (e.g., 10 PSI = 0.703 kg/cm²)
+    psi = pressure_kg_cm2 / 0.070307
+    
+    # 2. Prevent calculation errors for boundary limits
+    if fahrenheit < 32 or fahrenheit > 100:
+        print("Warning: Temperature is outside the standard chart range (32°F - 100°F).")
+    
+    # 3. Mathematical model representing the Zahm & Nagel solubility curves
+    # As temperature rises, solubility decreases. As pressure rises, solubility increases.
+    base_volume = (psi + 12.4) * (0.092 - 0.00078 * fahrenheit)
+    volume = base_volume * 0.545
+    
+    return round(volume, 2)
+
+# --- Test and Interactive Block ---
+
+# Test Case 1: Checking against a precise value on the chart
+# At 35°F and 0.703 kg/cm² (which corresponds to exactly 10 PSI), the chart value is 2.7
+test_temp = 35
+test_press = 0.703
+
+calculated_vol = get_co2_volume(test_temp, test_press)
+
+print("--- CO2 Volume Calculator Verification ---")
+print(f"Test Input Temperature: {test_temp}°F")
+print(f"Test Input Pressure   : {test_press} kg/cm²")
+print(f"Chart Value Expected  : 2.7")
+print(f"Calculated CO2 Volume : {calculated_vol}")
+print("-" * 42)
+
+# Interactive User Input
+print("\n--- Run your own calculation ---")
+try:
+    user_temp = float(input("Enter Temperature in Fahrenheit (°F): "))
+    user_press = float(input("Enter Pressure in kg/cm²: "))
+    
+    result = get_co2_volume(user_temp, user_press)
+    print(f"Corresponding CO2 Gas Volume: {result}")
+except ValueError:
+    print("Invalid input. Please enter numerical values only.")
